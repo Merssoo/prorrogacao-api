@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: prorrogacao-api
+  datasource:
+    url: ${URL_POSTGRES_PRO}
+    username: ${USERNAME_POSTGRES_PRO}
+    password: ${PASSWORD_POSTGRES_PRO}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+  mail:
+    host: ${HOST_EMAIL_PRO}
+    port: ${PORT_EMAIL_PRO}
+    username: ${USERNAME_EMAIL_PRO}
+    password: ${PASSWORD_EMAIL_PRO}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+server:
+  port: 8080
+
+prorrogacao:
+  cors:
+    allowed-origins: "http://localhost:8100,http://localhost:4200,capacitor://localhost,https://localhost"
