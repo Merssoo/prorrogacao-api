@@ -31,6 +31,11 @@ spring:
 server:
   port: 8080
 
+jwt:
+  secret: ${JWT_SECRET_PRO}
+  access-token-expiration-minutes: 15
+  refresh-token-expiration-days: 30
+
 prorrogacao:
   cors:
     allowed-origins: "http://localhost:8100,http://localhost:4200,capacitor://localhost,https://localhost"

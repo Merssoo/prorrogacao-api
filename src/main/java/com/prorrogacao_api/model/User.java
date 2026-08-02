@@ -69,6 +69,19 @@ public class User {
     @Builder.Default
     private AccountStatus accountStatus = AccountStatus.ACTIVE;
 
+    @Column(name = "password_reset_code", length = 6)
+    private String passwordResetCode;
+
+    @Column(name = "password_reset_code_expires_at")
+    private LocalDateTime passwordResetCodeExpiresAt;
+
+    @Column(name = "password_reset_attempts", nullable = false)
+    @Builder.Default
+    private int passwordResetAttempts = 0;
+
+    @Column(name = "password_reset_blocked_until")
+    private LocalDateTime passwordResetBlockedUntil;
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) {

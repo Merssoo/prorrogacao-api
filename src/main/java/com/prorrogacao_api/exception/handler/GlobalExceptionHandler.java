@@ -2,7 +2,12 @@ package com.prorrogacao_api.exception.handler;
 
 import com.prorrogacao_api.exception.DuplicateEmailException;
 import com.prorrogacao_api.exception.EmailAlreadyVerifiedException;
+import com.prorrogacao_api.exception.EmailNotVerifiedException;
+import com.prorrogacao_api.exception.InvalidCredentialsException;
+import com.prorrogacao_api.exception.InvalidPasswordResetCodeException;
+import com.prorrogacao_api.exception.InvalidPasswordResetTokenException;
 import com.prorrogacao_api.exception.InvalidVerificationCodeException;
+import com.prorrogacao_api.exception.TokenRefreshException;
 import com.prorrogacao_api.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
@@ -28,39 +33,77 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .map(error -> error.getDefaultMessage())
                 .orElse("Dados inválidos.");
-        return buildResponse(HttpStatus.BAD_REQUEST, message, request);
+        return buildResponse(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message, request);
     }
 
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateEmail(DuplicateEmailException ex,
                                                                       HttpServletRequest request) {
-        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+        return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", ex.getMessage(), request);
     }
 
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleUserNotFound(UserNotFoundException ex,
                                                                     HttpServletRequest request) {
-        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+        return buildResponse(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", ex.getMessage(), request);
     }
 
-    @ExceptionHandler({InvalidVerificationCodeException.class, EmailAlreadyVerifiedException.class})
-    public ResponseEntity<Map<String, Object>> handleBadRequest(RuntimeException ex,
-                                                                  HttpServletRequest request) {
-        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    @ExceptionHandler(InvalidVerificationCodeException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidVerificationCode(InvalidVerificationCodeException ex,
+                                                                               HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_VERIFICATION_CODE", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(EmailAlreadyVerifiedException.class)
+    public ResponseEntity<Map<String, Object>> handleEmailAlreadyVerified(EmailAlreadyVerifiedException ex,
+                                                                            HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "EMAIL_ALREADY_VERIFIED", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidCredentials(InvalidCredentialsException ex,
+                                                                          HttpServletRequest request) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<Map<String, Object>> handleEmailNotVerified(EmailNotVerifiedException ex,
+                                                                        HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(TokenRefreshException.class)
+    public ResponseEntity<Map<String, Object>> handleTokenRefresh(TokenRefreshException ex,
+                                                                    HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, "TOKEN_REFRESH_FAILED", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidPasswordResetCodeException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidPasswordResetCode(InvalidPasswordResetCodeException ex,
+                                                                                HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD_RESET_CODE", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidPasswordResetTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidPasswordResetToken(InvalidPasswordResetTokenException ex,
+                                                                                 HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, "INVALID_PASSWORD_RESET_TOKEN", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex, HttpServletRequest request) {
         log.error("Erro inesperado ao processar {}", request.getRequestURI(), ex);
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno. Tente novamente mais tarde.", request);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
+                "Erro interno. Tente novamente mais tarde.", request);
     }
 
-    private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String message,
+    private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String code, String message,
                                                                 HttpServletRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", status.value());
         body.put("error", status.getReasonPhrase());
+        body.put("code", code);
         body.put("message", message);
         body.put("path", request.getRequestURI());
         return ResponseEntity.status(status).body(body);
