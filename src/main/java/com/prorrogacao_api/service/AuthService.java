@@ -23,6 +23,7 @@ import com.prorrogacao_api.model.PasswordResetToken;
 import com.prorrogacao_api.model.RefreshToken;
 import com.prorrogacao_api.model.User;
 import com.prorrogacao_api.repository.PasswordResetTokenRepository;
+import com.prorrogacao_api.repository.ProfileRepository;
 import com.prorrogacao_api.repository.RefreshTokenRepository;
 import com.prorrogacao_api.repository.UserRepository;
 import com.prorrogacao_api.security.JwtService;
@@ -54,6 +55,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final ProfileRepository profileRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final JwtService jwtService;
@@ -171,10 +173,10 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    // As respostas de forgot-password/resend-code são sempre a mesma mensagem
-    // genérica, independente de o e-mail existir, estar bloqueado, ou o envio
-    // realmente ter acontecido — evita enumeration attack (descobrir e-mails
-    // cadastrados só de observar a resposta desse endpoint público).
+    public void logout(String requestRefreshToken) {
+        refreshTokenRepository.deleteByToken(requestRefreshToken);
+    }
+
     public MessageResponse forgotPassword(ForgotPasswordRequest request) {
         userRepository.findByEmail(request.email()).ifPresent(user -> {
             if (!isPasswordResetBlocked(user)) {
@@ -249,8 +251,6 @@ public class AuthService {
         userRepository.save(user);
 
         passwordResetTokenRepository.delete(resetToken);
-        // Redefinir a senha derruba todas as sessões ativas (todos os devices) —
-        // diferente do refresh normal, que só rotaciona o token usado.
         refreshTokenRepository.deleteByUserId(user.getId());
 
         return new MessageResponse("Senha redefinida com sucesso.");
@@ -296,7 +296,9 @@ public class AuthService {
                 .build();
         refreshTokenRepository.save(refreshToken);
 
-        return new LoginResponse(accessToken, refreshToken.getToken(), false);
+        boolean profileCreated = profileRepository.existsByUserId(user.getId());
+
+        return new LoginResponse(accessToken, refreshToken.getToken(), profileCreated);
     }
 
     private User findByEmailOrThrow(String email) {

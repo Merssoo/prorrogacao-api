@@ -70,4 +70,10 @@ public class AuthController {
     public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return authService.resetPassword(request);
     }
+
+    @PostMapping("/logout")
+    public MessageResponse logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request.refreshToken());
+        return new MessageResponse("Logout realizado.");
+    }
 }

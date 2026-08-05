@@ -36,6 +36,14 @@ jwt:
   access-token-expiration-minutes: 15
   refresh-token-expiration-days: 30
 
+aws:
+  access-key-id: ${AWS_ACCESS_KEY_ID_PRO}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY_PRO}
+  region: ${AWS_REGION_PRO}
+  s3:
+    bucket: ${AWS_S3_BUCKET_PRO}
+  cloudfront-domain: ${AWS_CLOUDFRONT_DOMAIN_PRO}
+
 prorrogacao:
   cors:
     allowed-origins: "http://localhost:8100,http://localhost:4200,capacitor://localhost,https://localhost"

@@ -4,9 +4,11 @@ import com.prorrogacao_api.exception.DuplicateEmailException;
 import com.prorrogacao_api.exception.EmailAlreadyVerifiedException;
 import com.prorrogacao_api.exception.EmailNotVerifiedException;
 import com.prorrogacao_api.exception.InvalidCredentialsException;
+import com.prorrogacao_api.exception.InvalidFileException;
 import com.prorrogacao_api.exception.InvalidPasswordResetCodeException;
 import com.prorrogacao_api.exception.InvalidPasswordResetTokenException;
 import com.prorrogacao_api.exception.InvalidVerificationCodeException;
+import com.prorrogacao_api.exception.ProfileNotFoundException;
 import com.prorrogacao_api.exception.TokenRefreshException;
 import com.prorrogacao_api.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -88,6 +90,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleInvalidPasswordResetToken(InvalidPasswordResetTokenException ex,
                                                                                  HttpServletRequest request) {
         return buildResponse(HttpStatus.FORBIDDEN, "INVALID_PASSWORD_RESET_TOKEN", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ProfileNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleProfileNotFound(ProfileNotFoundException ex,
+                                                                        HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidFile(InvalidFileException ex,
+                                                                    HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_FILE", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
