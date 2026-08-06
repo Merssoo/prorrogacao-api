@@ -1,6 +1,7 @@
 package com.prorrogacao_api.exception.handler;
 
 import com.prorrogacao_api.exception.DuplicateEmailException;
+import com.prorrogacao_api.exception.DuplicateMembershipRequestException;
 import com.prorrogacao_api.exception.EmailAlreadyVerifiedException;
 import com.prorrogacao_api.exception.EmailNotVerifiedException;
 import com.prorrogacao_api.exception.InvalidCredentialsException;
@@ -9,6 +10,7 @@ import com.prorrogacao_api.exception.InvalidPasswordResetCodeException;
 import com.prorrogacao_api.exception.InvalidPasswordResetTokenException;
 import com.prorrogacao_api.exception.InvalidVerificationCodeException;
 import com.prorrogacao_api.exception.ProfileNotFoundException;
+import com.prorrogacao_api.exception.TeamNotFoundException;
 import com.prorrogacao_api.exception.TokenRefreshException;
 import com.prorrogacao_api.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -102,6 +104,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleInvalidFile(InvalidFileException ex,
                                                                     HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_FILE", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(TeamNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleTeamNotFound(TeamNotFoundException ex,
+                                                                     HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, "TEAM_NOT_FOUND", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(DuplicateMembershipRequestException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateMembershipRequest(DuplicateMembershipRequestException ex,
+                                                                                   HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_MEMBERSHIP_REQUEST", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
