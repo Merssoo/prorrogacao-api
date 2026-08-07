@@ -18,6 +18,8 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
     List<Membership> findByTeamIdAndStatus(Long teamId, MembershipStatus status);
 
+    Optional<Membership> findByIdAndTeamIdAndStatus(Long id, Long teamId, MembershipStatus status);
+
     @Query("SELECT m.team.id AS teamId, COUNT(m) AS count FROM Membership m "
             + "WHERE m.team.id IN :teamIds AND m.status = :status GROUP BY m.team.id")
     List<TeamMemberCount> countByTeamIdInAndStatus(@Param("teamIds") List<Long> teamIds,

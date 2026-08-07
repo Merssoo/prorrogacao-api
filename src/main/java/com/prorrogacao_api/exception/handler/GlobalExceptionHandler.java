@@ -10,8 +10,11 @@ import com.prorrogacao_api.exception.InvalidCredentialsException;
 import com.prorrogacao_api.exception.InvalidFileException;
 import com.prorrogacao_api.exception.InvalidPasswordResetCodeException;
 import com.prorrogacao_api.exception.InvalidPasswordResetTokenException;
+import com.prorrogacao_api.exception.InvalidMembershipActionException;
 import com.prorrogacao_api.exception.InvalidVerificationCodeException;
+import com.prorrogacao_api.exception.MembershipRequestNotFoundException;
 import com.prorrogacao_api.exception.ProfileNotFoundException;
+import com.prorrogacao_api.exception.SquadMemberNotFoundException;
 import com.prorrogacao_api.exception.TeamNotFoundException;
 import com.prorrogacao_api.exception.TokenRefreshException;
 import com.prorrogacao_api.exception.UserNotFoundException;
@@ -22,6 +25,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -120,6 +124,18 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_MEMBERSHIP_REQUEST", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(MembershipRequestNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleMembershipRequestNotFound(MembershipRequestNotFoundException ex,
+                                                                                   HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, "MEMBERSHIP_REQUEST_NOT_FOUND", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex,
+                                                                      HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Você não tem permissão para essa ação.", request);
+    }
+
     @ExceptionHandler(MissingActiveTeamException.class)
     public ResponseEntity<Map<String, Object>> handleMissingActiveTeam(MissingActiveTeamException ex,
                                                                           HttpServletRequest request) {
@@ -130,6 +146,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleActiveTeamAccessDenied(ActiveTeamAccessDeniedException ex,
                                                                                HttpServletRequest request) {
         return buildResponse(HttpStatus.FORBIDDEN, "ACTIVE_TEAM_ACCESS_DENIED", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(SquadMemberNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleSquadMemberNotFound(SquadMemberNotFoundException ex,
+                                                                             HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, "SQUAD_MEMBER_NOT_FOUND", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidMembershipActionException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidMembershipAction(InvalidMembershipActionException ex,
+                                                                                 HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_MEMBERSHIP_ACTION", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)

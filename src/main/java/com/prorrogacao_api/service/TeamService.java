@@ -1,6 +1,8 @@
 package com.prorrogacao_api.service;
 
 import com.prorrogacao_api.dto.CreateTeamRequest;
+import com.prorrogacao_api.dto.MembershipRequestResponse;
+import com.prorrogacao_api.dto.MessageResponse;
 import com.prorrogacao_api.dto.PhotoUploadUrlRequest;
 import com.prorrogacao_api.dto.PhotoUploadUrlResponse;
 import com.prorrogacao_api.dto.SquadMemberResponse;
@@ -8,8 +10,13 @@ import com.prorrogacao_api.dto.SquadResponse;
 import com.prorrogacao_api.dto.TeamMembershipResponse;
 import com.prorrogacao_api.dto.TeamSearchPageResponse;
 import com.prorrogacao_api.dto.TeamSearchResult;
+import com.prorrogacao_api.dto.UpdateMembershipRoleRequest;
+import com.prorrogacao_api.dto.UpdateMembershipTypeRequest;
 import com.prorrogacao_api.exception.DuplicateMembershipRequestException;
 import com.prorrogacao_api.exception.InvalidFileException;
+import com.prorrogacao_api.exception.InvalidMembershipActionException;
+import com.prorrogacao_api.exception.MembershipRequestNotFoundException;
+import com.prorrogacao_api.exception.SquadMemberNotFoundException;
 import com.prorrogacao_api.exception.TeamNotFoundException;
 import com.prorrogacao_api.exception.UserNotFoundException;
 import com.prorrogacao_api.model.Membership;
@@ -183,9 +190,120 @@ public class TeamService {
                 profile != null ? profile.getPhotoUrl() : null,
                 profile != null ? profile.getPosition() : null,
                 profile != null ? profile.getSecondaryPosition() : null,
+                profile != null ? profile.getDominantFoot() : null,
                 profile != null ? profile.getPreferredJerseyNumber() : null,
                 membership.getRole(),
-                membership.getType()
+                membership.getType(),
+                profile != null ? profile.getAttackRating() : null,
+                profile != null ? profile.getDefenseRating() : null,
+                profile != null ? profile.getPhysicalRating() : null,
+                profile != null ? profile.getSkillRating() : null
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembershipRequestResponse> getMembershipRequests(Long teamId) {
+        List<Membership> pending = membershipRepository.findByTeamIdAndStatus(teamId, MembershipStatus.PENDING);
+
+        List<Long> userIds = pending.stream().map(m -> m.getUser().getId()).toList();
+        Map<Long, Profile> profilesByUserId = profileRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.toMap(profile -> profile.getUser().getId(), profile -> profile));
+
+        return pending.stream()
+                .map(membership -> toMembershipRequestResponse(membership, profilesByUserId.get(membership.getUser().getId())))
+                .toList();
+    }
+
+    public MessageResponse approveMembership(Long teamId, Long membershipId, MembershipType type) {
+        Membership membership = membershipRepository
+                .findByIdAndTeamIdAndStatus(membershipId, teamId, MembershipStatus.PENDING)
+                .orElseThrow(() -> new MembershipRequestNotFoundException("Pedido de entrada não encontrado."));
+
+        membership.setStatus(MembershipStatus.ACTIVE);
+        membership.setType(type);
+        membershipRepository.save(membership);
+
+        return new MessageResponse("Pedido aprovado.");
+    }
+
+    public MessageResponse updateMemberType(Long teamId, Long userId, UpdateMembershipTypeRequest request) {
+        Membership membership = findActiveMembership(teamId, userId);
+        if (membership.getRole() == Role.PRESIDENT) {
+            throw new InvalidMembershipActionException("O presidente é sempre mensalista. Transfira a presidência antes de trocar esse vínculo.");
+        }
+        if (request.type() == MembershipType.CASUAL && membership.getRole() != Role.PLAYER) {
+            throw new InvalidMembershipActionException(
+                    "Papéis de gestão são exclusivos de mensalistas. Troque o papel pra Jogador antes de tornar esse membro avulso.");
+        }
+        membership.setType(request.type());
+        membershipRepository.save(membership);
+        return new MessageResponse("Tipo de vínculo atualizado.");
+    }
+
+    public MessageResponse updateMemberRole(Long teamId, Long userId, UpdateMembershipRoleRequest request) {
+        if (request.role() == Role.PRESIDENT) {
+            throw new InvalidMembershipActionException("Use a transferência de presidência pra tornar alguém presidente.");
+        }
+        Membership membership = findActiveMembership(teamId, userId);
+        if (membership.getRole() == Role.PRESIDENT) {
+            throw new InvalidMembershipActionException("Transfira a presidência antes de trocar esse papel.");
+        }
+        if (request.role() != Role.PLAYER && membership.getType() != MembershipType.SUBSCRIBER) {
+            throw new InvalidMembershipActionException("Papéis de gestão são exclusivos de mensalistas.");
+        }
+        membership.setRole(request.role());
+        membershipRepository.save(membership);
+        return new MessageResponse("Papel atualizado.");
+    }
+
+    public MessageResponse removeMember(Long teamId, Long userId) {
+        Membership membership = findActiveMembership(teamId, userId);
+        if (membership.getRole() == Role.PRESIDENT) {
+            throw new InvalidMembershipActionException("Transfira a presidência antes de remover o presidente do time.");
+        }
+        membership.setStatus(MembershipStatus.INACTIVE);
+        membershipRepository.save(membership);
+        return new MessageResponse("Removido do time.");
+    }
+
+    public MessageResponse transferPresidency(Long teamId, Long newPresidentUserId, Long currentPresidentUserId) {
+        Membership newPresident = findActiveMembership(teamId, newPresidentUserId);
+        if (newPresident.getRole() == Role.PRESIDENT) {
+            throw new InvalidMembershipActionException("Esse membro já é o presidente.");
+        }
+        if (newPresident.getType() != MembershipType.SUBSCRIBER) {
+            throw new InvalidMembershipActionException("Papéis de gestão são exclusivos de mensalistas. Troque o vínculo dele antes de transferir a presidência.");
+        }
+
+        Membership currentPresident = findActiveMembership(teamId, currentPresidentUserId);
+        currentPresident.setRole(Role.PLAYER);
+        newPresident.setRole(Role.PRESIDENT);
+        membershipRepository.save(currentPresident);
+        membershipRepository.save(newPresident);
+
+        return new MessageResponse("Presidência transferida.");
+    }
+
+    private Membership findActiveMembership(Long teamId, Long userId) {
+        return membershipRepository.findByUserIdAndTeamIdAndStatus(userId, teamId, MembershipStatus.ACTIVE)
+                .orElseThrow(() -> new SquadMemberNotFoundException("Membro não encontrado nesse time."));
+    }
+
+    private MembershipRequestResponse toMembershipRequestResponse(Membership membership, Profile profile) {
+        return new MembershipRequestResponse(
+                membership.getId(),
+                membership.getUser().getId(),
+                profile != null ? profile.getNickname() : membership.getUser().getName(),
+                profile != null ? profile.getPhotoUrl() : null,
+                profile != null ? profile.getPosition() : null,
+                profile != null ? profile.getSecondaryPosition() : null,
+                profile != null ? profile.getDominantFoot() : null,
+                profile != null ? profile.getPreferredJerseyNumber() : null,
+                membership.getCreatedAt(),
+                profile != null ? profile.getAttackRating() : null,
+                profile != null ? profile.getDefenseRating() : null,
+                profile != null ? profile.getPhysicalRating() : null,
+                profile != null ? profile.getSkillRating() : null
         );
     }
 

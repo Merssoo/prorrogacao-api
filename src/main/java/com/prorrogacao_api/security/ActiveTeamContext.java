@@ -27,4 +27,8 @@ public class ActiveTeamContext {
     public boolean hasRole(Role expected) {
         return role == expected;
     }
+
+    public boolean isPresident() {
+        return role == Role.PRESIDENT;
+    }
 }
