@@ -3,9 +3,12 @@ package com.prorrogacao_api.controller;
 import com.prorrogacao_api.dto.CreateTeamRequest;
 import com.prorrogacao_api.dto.PhotoUploadUrlRequest;
 import com.prorrogacao_api.dto.PhotoUploadUrlResponse;
+import com.prorrogacao_api.dto.SquadResponse;
 import com.prorrogacao_api.dto.TeamMembershipResponse;
 import com.prorrogacao_api.dto.TeamSearchPageResponse;
+import com.prorrogacao_api.security.ActiveTeamContext;
 import com.prorrogacao_api.security.AuthenticatedUser;
+import com.prorrogacao_api.security.RequireActiveTeam;
 import com.prorrogacao_api.service.TeamService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TeamController {
 
     private final TeamService teamService;
+    private final ActiveTeamContext activeTeamContext;
 
     @PostMapping
     public TeamMembershipResponse createTeam(@AuthenticationPrincipal AuthenticatedUser authenticatedUser,
@@ -55,5 +59,11 @@ public class TeamController {
     public TeamMembershipResponse requestToJoin(@AuthenticationPrincipal AuthenticatedUser authenticatedUser,
                                                  @PathVariable Long teamId) {
         return teamService.requestToJoin(authenticatedUser.id(), teamId);
+    }
+
+    @GetMapping("/squad")
+    @RequireActiveTeam
+    public SquadResponse getSquad() {
+        return teamService.getSquad(activeTeamContext.getTeamId());
     }
 }

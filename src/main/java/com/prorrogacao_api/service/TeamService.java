@@ -3,6 +3,8 @@ package com.prorrogacao_api.service;
 import com.prorrogacao_api.dto.CreateTeamRequest;
 import com.prorrogacao_api.dto.PhotoUploadUrlRequest;
 import com.prorrogacao_api.dto.PhotoUploadUrlResponse;
+import com.prorrogacao_api.dto.SquadMemberResponse;
+import com.prorrogacao_api.dto.SquadResponse;
 import com.prorrogacao_api.dto.TeamMembershipResponse;
 import com.prorrogacao_api.dto.TeamSearchPageResponse;
 import com.prorrogacao_api.dto.TeamSearchResult;
@@ -11,15 +13,18 @@ import com.prorrogacao_api.exception.InvalidFileException;
 import com.prorrogacao_api.exception.TeamNotFoundException;
 import com.prorrogacao_api.exception.UserNotFoundException;
 import com.prorrogacao_api.model.Membership;
+import com.prorrogacao_api.model.Profile;
 import com.prorrogacao_api.model.Team;
 import com.prorrogacao_api.model.User;
 import com.prorrogacao_api.model.enums.MembershipStatus;
 import com.prorrogacao_api.model.enums.MembershipType;
 import com.prorrogacao_api.model.enums.Role;
 import com.prorrogacao_api.repository.MembershipRepository;
+import com.prorrogacao_api.repository.ProfileRepository;
 import com.prorrogacao_api.repository.TeamMemberCount;
 import com.prorrogacao_api.repository.TeamRepository;
 import com.prorrogacao_api.repository.UserRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +49,7 @@ public class TeamService {
     private final TeamRepository teamRepository;
     private final MembershipRepository membershipRepository;
     private final UserRepository userRepository;
+    private final ProfileRepository profileRepository;
     private final StorageService storageService;
 
     public TeamMembershipResponse createTeam(Long userId, CreateTeamRequest request) {
@@ -147,6 +153,40 @@ public class TeamService {
                 .build());
 
         return toResponse(membership);
+    }
+
+    @Transactional(readOnly = true)
+    public SquadResponse getSquad(Long teamId) {
+        List<Membership> activeMemberships = membershipRepository.findByTeamIdAndStatus(teamId, MembershipStatus.ACTIVE);
+
+        List<Long> userIds = activeMemberships.stream().map(m -> m.getUser().getId()).toList();
+        Map<Long, Profile> profilesByUserId = profileRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.toMap(profile -> profile.getUser().getId(), profile -> profile));
+
+        List<SquadMemberResponse> subscribers = new ArrayList<>();
+        List<SquadMemberResponse> casuals = new ArrayList<>();
+        for (Membership membership : activeMemberships) {
+            SquadMemberResponse member = toSquadMemberResponse(membership, profilesByUserId.get(membership.getUser().getId()));
+            if (membership.getType() == MembershipType.SUBSCRIBER) {
+                subscribers.add(member);
+            } else {
+                casuals.add(member);
+            }
+        }
+        return new SquadResponse(subscribers, casuals);
+    }
+
+    private SquadMemberResponse toSquadMemberResponse(Membership membership, Profile profile) {
+        return new SquadMemberResponse(
+                membership.getUser().getId(),
+                profile != null ? profile.getNickname() : membership.getUser().getName(),
+                profile != null ? profile.getPhotoUrl() : null,
+                profile != null ? profile.getPosition() : null,
+                profile != null ? profile.getSecondaryPosition() : null,
+                profile != null ? profile.getPreferredJerseyNumber() : null,
+                membership.getRole(),
+                membership.getType()
+        );
     }
 
     private TeamMembershipResponse toResponse(Membership membership) {

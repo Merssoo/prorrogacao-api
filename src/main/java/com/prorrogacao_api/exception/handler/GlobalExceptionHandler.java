@@ -1,7 +1,9 @@
 package com.prorrogacao_api.exception.handler;
 
+import com.prorrogacao_api.exception.ActiveTeamAccessDeniedException;
 import com.prorrogacao_api.exception.DuplicateEmailException;
 import com.prorrogacao_api.exception.DuplicateMembershipRequestException;
+import com.prorrogacao_api.exception.MissingActiveTeamException;
 import com.prorrogacao_api.exception.EmailAlreadyVerifiedException;
 import com.prorrogacao_api.exception.EmailNotVerifiedException;
 import com.prorrogacao_api.exception.InvalidCredentialsException;
@@ -116,6 +118,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDuplicateMembershipRequest(DuplicateMembershipRequestException ex,
                                                                                    HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_MEMBERSHIP_REQUEST", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(MissingActiveTeamException.class)
+    public ResponseEntity<Map<String, Object>> handleMissingActiveTeam(MissingActiveTeamException ex,
+                                                                          HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "MISSING_ACTIVE_TEAM_HEADER", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ActiveTeamAccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleActiveTeamAccessDenied(ActiveTeamAccessDeniedException ex,
+                                                                               HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, "ACTIVE_TEAM_ACCESS_DENIED", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
