@@ -31,4 +31,8 @@ public class ActiveTeamContext {
     public boolean isPresident() {
         return role == Role.PRESIDENT;
     }
+
+    public boolean canManageGames() {
+        return role == Role.PRESIDENT || role == Role.FOOTBALL_DIRECTOR;
+    }
 }

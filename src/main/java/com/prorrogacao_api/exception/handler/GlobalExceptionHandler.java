@@ -6,8 +6,10 @@ import com.prorrogacao_api.exception.DuplicateMembershipRequestException;
 import com.prorrogacao_api.exception.MissingActiveTeamException;
 import com.prorrogacao_api.exception.EmailAlreadyVerifiedException;
 import com.prorrogacao_api.exception.EmailNotVerifiedException;
+import com.prorrogacao_api.exception.GameNotFoundException;
 import com.prorrogacao_api.exception.InvalidCredentialsException;
 import com.prorrogacao_api.exception.InvalidFileException;
+import com.prorrogacao_api.exception.InvalidGameRequestException;
 import com.prorrogacao_api.exception.InvalidPasswordResetCodeException;
 import com.prorrogacao_api.exception.InvalidPasswordResetTokenException;
 import com.prorrogacao_api.exception.InvalidMembershipActionException;
@@ -158,6 +160,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleInvalidMembershipAction(InvalidMembershipActionException ex,
                                                                                  HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_MEMBERSHIP_ACTION", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidGameRequestException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidGameRequest(InvalidGameRequestException ex,
+                                                                           HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_GAME_REQUEST", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(GameNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleGameNotFound(GameNotFoundException ex,
+                                                                     HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, "GAME_NOT_FOUND", ex.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)

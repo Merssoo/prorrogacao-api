@@ -12,5 +12,7 @@
     <include file="changes/005-create-profiles-table.sql" relativeToChangelogFile="true"/>
     <include file="changes/006-create-teams-table.sql" relativeToChangelogFile="true"/>
     <include file="changes/007-create-memberships-table.sql" relativeToChangelogFile="true"/>
+    <include file="changes/008-create-game-series-table.sql" relativeToChangelogFile="true"/>
+    <include file="changes/009-create-games-table.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
